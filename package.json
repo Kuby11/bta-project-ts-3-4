@@ -1,0 +1,13 @@
+{
+  "name": "banking-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "საბანკო სისტემა: სესხები, ანგარიშები, ინვესტიციები",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}
