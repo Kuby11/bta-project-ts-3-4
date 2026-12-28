@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ka">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>საბანკო სისტემა</title>
+  <style>
+    :root {
+      --ink: #1b2838;
+      --muted: #56657a;
+      --line: #cfd8e3;
+      --ground: #e9eef4;
+      --paper: #ffffff;
+      --accent: #1b2838;
+      --error: #b3261e;
+      --gain: #1c6b45;
+      --sans: "Segoe UI", "Noto Sans Georgian", "Helvetica Neue", Arial, sans-serif;
+      --serif: Sylfaen, "Noto Serif Georgian", "DejaVu Serif", Georgia, serif;
+    }
+    .loans { --accent: #7a2045; }
+    .accounts { --accent: #0d5a66; }
+    .investments { --accent: #3b3d8f; }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font: 16px/1.55 var(--sans);
+    }
+
+    /* ბანკნოტის მსგავსი ხაზოვანი ორნამენტი */
+    .top {
+      color: #fff;
+      background:
+        repeating-radial-gradient(circle at 78% 130%, transparent 0 7px, rgb(255 255 255 / .13) 7px 8px),
+        repeating-radial-gradient(circle at 96% -40%, transparent 0 7px, rgb(255 255 255 / .13) 7px 8px),
+        var(--accent);
+    }
+    .top > div, main { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+    .top > div { padding-top: 30px; padding-bottom: 30px; }
+    h1 { margin: 0; font: 700 clamp(1.45rem, 4vw, 2.1rem)/1.25 var(--serif); }
+    .top p { margin: 6px 0 0; max-width: 60ch; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+    .tabs button {
+      border: 0; border-radius: 6px 6px 0 0; padding: 11px 20px;
+      background: rgb(255 255 255 / .16); color: #fff; font-weight: 600;
+    }
+    .tabs button:hover { background: rgb(255 255 255 / .28); }
+    .tabs button[aria-pressed="true"] { background: var(--ground); color: var(--accent); }
+
+    main { padding-top: 24px; padding-bottom: 56px; }
+
+    .totals { display: flex; flex-wrap: wrap; gap: 8px 48px; margin: 0 0 20px; }
+    .totals dt { color: var(--muted); font-size: .9rem; }
+    .totals dd { margin: 0; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .columns { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 28px; align-items: start; }
+
+    .panel { background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 20px 22px; margin-bottom: 24px; }
+    h2 { margin: 0 0 14px; font: 700 1.2rem/1.3 var(--serif); color: var(--accent); }
+
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+    th { text-align: left; color: var(--muted); font-weight: 600; font-size: .86rem; vertical-align: bottom; }
+    th, td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); }
+    tr:last-child td { border-bottom: 0; }
+    .number { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .selected td:first-child { box-shadow: inset 3px 0 var(--accent); padding-left: 10px; font-weight: 700; }
+    .gain { color: var(--gain); }
+    .loss { color: var(--error); }
+    .share { min-width: 120px; white-space: nowrap; }
+    .bar { display: inline-block; width: 64px; height: 8px; margin-right: 8px; background: linear-gradient(var(--accent) 0 0) 0 / var(--share) 100% no-repeat var(--line); }
+    .empty { color: var(--muted); margin: 12px 0 0; }
+
+    .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px 18px; align-items: end; }
+    .fields.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+    fieldset { display: contents; border: 0; margin: 0; padding: 0; }
+    label { display: grid; gap: 5px; font-size: .9rem; font-weight: 600; }
+    input, select, button { font: inherit; }
+    input, select {
+      width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; font-weight: 400; font-size: 1rem;
+      color: var(--ink); background: #fff; border: 1px solid #8494a8; border-radius: 4px;
+    }
+    button { cursor: pointer; }
+    .main-button, .side-button { min-height: 42px; padding: 8px 18px; border-radius: 4px; border: 1px solid var(--accent); font-weight: 600; }
+    .main-button { background: var(--accent); color: #fff; }
+    .main-button:hover { filter: brightness(1.18); }
+    .side-button { background: transparent; color: var(--accent); }
+    .side-button:hover { background: var(--ground); }
+    .link { border: 0; background: none; padding: 4px 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    :focus-visible { outline: 3px solid #e0a100; outline-offset: 2px; }
+
+    /* შეტყობინება გადახვევისას ეკრანის თავში რჩება, რომ შეცდომა ყოველთვის ჩანდეს */
+    .message {
+      position: sticky; top: 0; z-index: 2; min-height: 44px; margin: 0 0 14px; padding: 9px 14px;
+      background: var(--paper); border-left: 4px solid currentColor; font-weight: 600; color: var(--gain);
+    }
+    .message.error { color: var(--error); }
+    .message:empty { visibility: hidden; }
+
+    /* ამონაწერი / ჩეკი: ქაღალდის ფურცელი დაკბილული კიდით */
+    .slip { position: sticky; top: 58px; scroll-margin-top: 58px; }
+    .paper {
+      background: var(--paper); padding: 24px 24px 34px;
+      --teeth: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+      -webkit-mask: var(--teeth); mask: var(--teeth);
+    }
+    .paper h2 { padding-bottom: 12px; border-bottom: 2px solid var(--accent); }
+    .paper .amount-name { margin: 0; color: var(--muted); font-size: .9rem; }
+    .paper .amount { margin: 0 0 14px; font-size: 1.9rem; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .paper dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 7px 10px; margin: 0; font-size: .88rem; }
+    .paper dt { color: var(--muted); }
+    .paper dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .paper .note { margin: 14px 0 0; font-size: .9rem; }
+    .paper .private { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed #8494a8; font-size: .86rem; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .actions form { display: flex; gap: 10px; align-items: end; width: 100%; }
+    .actions form label { flex: 1; }
+
+    @media (max-width: 960px) {
+      .columns { grid-template-columns: minmax(0, 1fr); }
+      .slip { position: static; }
+    }
+    @media (max-width: 560px) {
+      .top > div, main { padding-left: 16px; padding-right: 16px; }
+      .tabs { padding: 0 16px; }
+      .tabs button { flex: 1 1 40%; padding: 10px 8px; }
+      .panel { padding: 16px; }
+    }
+    @media print {
+      body { background: #fff; }
+      .top, .totals, .work, .actions, .message { display: none !important; }
+      .columns { display: block; }
+      .slip { position: static; max-width: 420px; }
+      .paper { -webkit-mask: none; mask: none; border: 1px solid #000; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>საბანკო სისტემა</h1>
+      <p>სესხები, ანგარიშები და ინვესტიციები ერთ სივრცეში.</p>
+    </div>
+    <nav class="tabs" aria-label="მოდულები">
+      <button type="button" id="tab-operations">ოპერაციები</button>
+      <button type="button" id="tab-loans">სესხები</button>
+      <button type="button" id="tab-accounts">ანგარიშები</button>
+      <button type="button" id="tab-investments">ინვესტიციები</button>
+    </nav>
+  </header>
+  <main>
+    <section id="operations">
+      <dl class="totals">
+        <div><dt>ანგარიშებზე</dt><dd id="system-balance"></dd></div>
+        <div><dt>სესხების დარჩენილი გადასახდელი</dt><dd id="system-debt"></dd></div>
+        <div><dt>ინვესტიციები</dt><dd id="system-assets"></dd></div>
+      </dl>
+      <p id="system-message" class="message" role="status"></p>
+      <div class="columns">
+        <div class="work">
+          <form id="pay-form" class="panel" novalidate>
+            <h2>სესხის გადახდა ანგარიშიდან</h2>
+            <div class="fields wide">
+              <label>სესხი და თვიური გადასახადი <select id="pay-loan"></select></label>
+              <label>ანგარიში, საიდანაც ჩამოიჭრება <select id="pay-account"></select></label>
+              <button class="main-button">თვიური თანხის გადახდა</button>
+            </div>
+          </form>
+          <form id="sell-form" class="panel" novalidate>
+            <h2>აქტივის გაყიდვა და თანხის ჩარიცხვა</h2>
+            <div class="fields wide">
+              <label>აქტივი <select id="sell-asset"></select></label>
+              <label>ანგარიში, სადაც ჩაირიცხება <select id="sell-account"></select></label>
+              <button class="main-button">აქტივის გაყიდვა</button>
+            </div>
+          </form>
+        </div>
+        <aside class="slip">
+          <p id="system-hint" class="empty">ოპერაციის შემდეგ აქ ჩეკი გამოჩნდება.</p>
+          <div id="system-slip" hidden>
+            <div class="paper">
+              <h2>ოპერაციის ჩეკი</h2>
+              <p class="amount-name">თანხა</p>
+              <p id="system-amount" class="amount"></p>
+              <dl id="system-lines"></dl>
+              <p class="private">მფლობელის პირადი ნომერი დაცულია და ჩეკზე არ იბეჭდება.</p>
+            </div>
+            <div class="actions">
+              <button id="system-print" type="button" class="side-button">ჩეკის ბეჭდვა</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <section id="loans" hidden class="loans">
+      <dl class="totals">
+        <div><dt>გაცემული სესხები</dt><dd id="loan-count"></dd></div>
+        <div><dt>სულ დარჩენილი გადასახდელი</dt><dd id="loan-total"></dd></div>
+      </dl>
+      <p id="loan-message" class="message" role="status"></p>
+      <div class="columns">
+        <div class="work">
+          <div class="panel">
+            <h2>სესხები</h2>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr><th>ნომერი</th><th>კლიენტი</th><th>ტიპი</th><th class="number">თანხა</th><th class="number">თვიური გადასახადი</th><th></th></tr>
+                </thead>
+                <tbody id="loan-rows"></tbody>
+              </table>
+            </div>
+            <p id="loan-empty" class="empty" hidden>სესხები ჯერ არ არის. დაამატეთ პირველი ქვემოთ მოცემული ფორმით.</p>
+          </div>
+          <form id="loan-form" class="panel" novalidate>
+            <h2>ახალი სესხი</h2>
+            <div class="fields">
+              <label>სესხის ტიპი
+                <select id="loan-type" name="type">
+                  <option value="home">იპოთეკა (11%)</option>
+                  <option value="car">ავტოსესხი (15%)</option>
+                  <option value="commercial">ბიზნეს-სესხი (13%)</option>
+                </select>
+              </label>
+              <label>კლიენტი <input name="clientName" autocomplete="off"></label>
+              <label>თანხა, ₾ <input name="amount" type="number" min="1" step="0.01"></label>
+              <label>ვადა, თვე <input name="months" type="number" min="1" step="1"></label>
+              <label>საკრედიტო რეიტინგი (0–1000) <input name="creditRating" type="number" min="0" max="1000"></label>
+              <fieldset id="loan-company" hidden disabled>
+                <label>კომპანიის კოდი (9 ციფრი) <input name="companyCode" inputmode="numeric" autocomplete="off"></label>
+                <label>გარანტია <input name="guarantee" autocomplete="off"></label>
+              </fieldset>
+              <button class="main-button">სესხის დამატება</button>
+            </div>
+          </form>
+        </div>
+        <aside id="loan-slip" class="slip">
+          <div class="paper">
+            <h2>საჯარო ამონაწერი</h2>
+            <p class="amount-name">თვიური გადასახადი</p>
+            <p id="loan-monthly" class="amount"></p>
+            <dl id="loan-statement"></dl>
+            <p id="loan-note" class="note"></p>
+            <p class="private">კლიენტის საკრედიტო რეიტინგი საიდუმლოა და ამონაწერში არ შედის.</p>
+          </div>
+          <div class="actions">
+            <button id="loan-pay" type="button" class="main-button">თვიური გადახდის აღრიცხვა</button>
+            <button id="loan-print" type="button" class="side-button">ბეჭდვა</button>
+            <button id="loan-remove" type="button" class="side-button">წაშლა</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <section id="accounts" hidden class="accounts">
+      <dl class="totals">
+        <div><dt>გახსნილი ანგარიშები</dt><dd id="account-count"></dd></div>
+        <div><dt>ჯამური ბალანსი</dt><dd id="account-total"></dd></div>
+      </dl>
+      <p id="account-message" class="message" role="status"></p>
+      <div class="columns">
+        <div class="work">
+          <div class="panel">
+            <h2>ანგარიშები</h2>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr><th>IBAN</th><th>მფლობელი</th><th>ტიპი</th><th>გატანის წესი</th><th class="number">ბალანსი</th><th></th></tr>
+                </thead>
+                <tbody id="account-rows"></tbody>
+              </table>
+            </div>
+            <p id="account-empty" class="empty" hidden>ანგარიშები ჯერ არ არის. გახსენით პირველი ქვემოთ მოცემული ფორმით.</p>
+          </div>
+          <form id="operation-form" class="panel" novalidate>
+            <h2>ტრანზაქცია</h2>
+            <div class="fields">
+              <label>ოპერაცია
+                <select id="operation-type" name="type">
+                  <option value="withdraw">თანხის გატანა</option>
+                  <option value="deposit">თანხის შეტანა</option>
+                  <option value="transfer">გადარიცხვა</option>
+                </select>
+              </label>
+              <label>ანგარიში <select id="operation-from" name="from"></select></label>
+              <fieldset id="operation-receiver" hidden disabled>
+                <label>მიმღები ანგარიში <select id="operation-to" name="to"></select></label>
+              </fieldset>
+              <label>თანხა, ₾ <input id="operation-amount" name="amount" type="number" min="0.01" step="0.01"></label>
+              <button class="main-button">შესრულება</button>
+            </div>
+          </form>
+          <form id="account-form" class="panel" novalidate>
+            <h2>ახალი ანგარიში</h2>
+            <div class="fields">
+              <label>ანგარიშის ტიპი
+                <select id="account-type" name="type">
+                  <option value="checking">მიმდინარე</option>
+                  <option value="savings">შემნახველი</option>
+                  <option value="corporate">კორპორატიული</option>
+                </select>
+              </label>
+              <label>მფლობელი <input name="ownerName" autocomplete="off"></label>
+              <label>პირადი ნომერი (11 ციფრი) <input name="personalId" inputmode="numeric" autocomplete="off"></label>
+              <label>საწყისი ბალანსი, ₾ <input name="balance" type="number" min="0" step="0.01" value="0"></label>
+              <fieldset id="account-company" hidden disabled>
+                <label>საგადასახადო ლიმიტი, ₾ <input name="taxLimit" type="number" min="1" step="0.01"></label>
+              </fieldset>
+              <button class="main-button">ანგარიშის გახსნა</button>
+            </div>
+          </form>
+          <div class="panel">
+            <h2>ოპერაციების ისტორია</h2>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr><th>ჩეკი</th><th>თარიღი</th><th>მფლობელი</th><th>ოპერაცია</th><th class="number">თანხა</th><th class="number">საკომისიო</th></tr>
+                </thead>
+                <tbody id="history-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <aside id="receipt-slip" class="slip">
+          <div class="paper">
+            <h2>ბოლო ოპერაციის ჩეკი</h2>
+            <p class="amount-name">თანხა</p>
+            <p id="receipt-amount" class="amount"></p>
+            <dl id="receipt-lines"></dl>
+            <p class="private">მფლობელის პირადი ნომერი დაცულია და ჩეკზე არ იბეჭდება.</p>
+          </div>
+          <div class="actions">
+            <button id="receipt-print" type="button" class="side-button">ჩეკის ბეჭდვა</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <section id="investments" hidden class="investments">
+      <dl class="totals">
+        <div><dt>პორტფელის ღირებულება</dt><dd id="asset-total"></dd></div>
+        <div><dt>ჯამური მოგება</dt><dd id="asset-profit"></dd></div>
+      </dl>
+      <p id="asset-message" class="message" role="status"></p>
+      <div class="columns">
+        <div class="work">
+          <div class="panel">
+            <h2>პორტფელი</h2>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr><th>ნომერი</th><th>აქტივი</th><th>ტიპი</th><th class="number">ღირებულება</th><th>წილი</th><th class="number">მარჟა</th><th></th></tr>
+                </thead>
+                <tbody id="asset-rows"></tbody>
+              </table>
+            </div>
+            <p id="asset-empty" class="empty" hidden>პორტფელი ცარიელია. დაამატეთ პირველი აქტივი ქვემოთ მოცემული ფორმით.</p>
+          </div>
+          <form id="asset-form" class="panel" novalidate>
+            <h2>ახალი აქტივი</h2>
+            <div class="fields">
+              <label>აქტივის ტიპი
+                <select id="asset-type" name="type">
+                  <option value="stock">აქცია</option>
+                  <option value="bond">ობლიგაცია</option>
+                  <option value="crypto">კრიპტო</option>
+                </select>
+              </label>
+              <label>დასახელება <input name="name" autocomplete="off"></label>
+              <label>საწყისი ფასი, ₾ <input name="initialPrice" type="number" min="0.01" step="0.01"></label>
+              <label>რაოდენობა <input name="quantity" type="number" min="0" step="any"></label>
+              <fieldset id="asset-stock">
+                <label>დივიდენდი აქციაზე, ₾ <input name="dividend" type="number" min="0" step="0.01" value="0"></label>
+              </fieldset>
+              <fieldset id="asset-bond" hidden disabled>
+                <label>წლიური კუპონი, % <input name="coupon" type="number" min="0" step="0.1" value="0"></label>
+                <label>გასული წლები <input name="years" type="number" min="0" step="1" value="0"></label>
+              </fieldset>
+              <fieldset id="asset-crypto" hidden disabled>
+                <label>ბლოკჩეინის ქსელი <input name="network" autocomplete="off"></label>
+                <label>საფულის გასაღები (Private Key) <input name="privateKey" type="password" autocomplete="off"></label>
+              </fieldset>
+              <button class="main-button">აქტივის დამატება</button>
+            </div>
+          </form>
+        </div>
+        <aside id="asset-slip" class="slip">
+          <div class="paper">
+            <h2>აქტივის ბარათი</h2>
+            <p class="amount-name">მოგების მარჟა</p>
+            <p id="asset-yield" class="amount"></p>
+            <dl id="asset-lines"></dl>
+            <p id="asset-note" class="note"></p>
+            <p class="private">კრიპტოსაფულის პირადი გასაღები (Private Key) პორტფელში არასდროს ჩანს.</p>
+          </div>
+          <div class="actions">
+            <form id="price-form" novalidate>
+              <label>ახალი ფასი, ₾ <input id="price-new" type="number" min="0.01" step="0.01"></label>
+              <button class="main-button">განახლება</button>
+            </form>
+            <button id="asset-sell" type="button" class="side-button">გაყიდვა</button>
+            <button id="asset-print" type="button" class="side-button">ბეჭდვა</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <script src="dist/loans.js"></script>
+  <script src="dist/loans-ui.js"></script>
+  <script src="dist/accounts.js"></script>
+  <script src="dist/accounts-ui.js"></script>
+  <script src="dist/investments.js"></script>
+  <script src="dist/investments-ui.js"></script>
+  <script src="dist/main.js"></script>
+</body>
+</html>
